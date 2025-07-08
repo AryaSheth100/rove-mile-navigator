@@ -8,10 +8,13 @@ const About = () => {
   const navigate = useNavigate();
 
   const teamMembers = [
-    { name: "Alex Chen", role: "Data Science Lead", avatar: "AC" },
-    { name: "Jordan Martinez", role: "Frontend Developer", avatar: "JM" },
-    { name: "Taylor Kim", role: "Backend Engineer", avatar: "TK" },
-    { name: "Sam Rodriguez", role: "UX Designer", avatar: "SR" }
+    { name: "Arya Sheth", role: "Project Lead", avatar: "AS" },
+    { name: "Ali Salman", role: "Data Analyst", avatar: "AS" },
+    { name: "Ciana Tzou", role: "Frontend Developer", avatar: "CT" },
+    { name: "Kaushal Reddy Duddugunta", role: "Backend Engineer", avatar: "KD" },
+    { name: "Norrissa Cole", role: "UX Researcher", avatar: "NC" },
+    { name: "Prahas Duggireddy", role: "Data Scientist", avatar: "PD" },
+    { name: "Shailesh", role: "Systems Architect", avatar: "S" }
   ];
 
   return (
