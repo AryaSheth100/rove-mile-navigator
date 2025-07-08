@@ -133,31 +133,6 @@ const About = () => {
           </CardContent>
         </Card>
 
-        {/* Sample Routes */}
-        <Card className="bg-white/10 backdrop-blur-lg border-white/20 mb-16">
-          <CardHeader>
-            <CardTitle className="text-white text-center text-2xl">Sample Route Analysis</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-slate-300 text-center mb-8">
-              Our dataset includes comprehensive analysis of popular international routes:
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center p-4 bg-white/5 rounded-lg">
-                <h4 className="text-cyan-400 font-semibold text-lg mb-2">BOS → SFO</h4>
-                <p className="text-slate-300 text-sm">Cross-country domestic route with multiple carrier options</p>
-              </div>
-              <div className="text-center p-4 bg-white/5 rounded-lg">
-                <h4 className="text-cyan-400 font-semibold text-lg mb-2">JFK → LHR</h4>
-                <p className="text-slate-300 text-sm">Premium transatlantic route with alliance partnerships</p>
-              </div>
-              <div className="text-center p-4 bg-white/5 rounded-lg">
-                <h4 className="text-cyan-400 font-semibold text-lg mb-2">LAX → HND</h4>
-                <p className="text-slate-300 text-sm">Pacific route with complex layover optimization</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Team Section */}
         <Card className="bg-white/10 backdrop-blur-lg border-white/20">
