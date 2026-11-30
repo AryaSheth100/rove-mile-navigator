@@ -2,7 +2,7 @@
 
 A web app that tells you the best way to spend your airline miles on a trip. Pick a route, a date and your miles balance, and it compares nonstop and one-stop routings in economy and business, works out the **cents-per-mile value** of each, and flags which ones you can actually afford.
 
-Built during the Rove internship program as the front end of the [Rewards Redemption Optimizer](https://github.com/AryaSheth100/rewards-redemption-optimizer) project.
+Built during the Rove internship program as the front end of the [Rewards Redemption Optimizer](https://github.com/AryaSheth100/rove-rewards-optimizer) project.
 
 ## Features
 
