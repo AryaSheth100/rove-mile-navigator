@@ -105,8 +105,8 @@ const About = () => {
                 <div className="bg-gradient-to-br from-blue-500 to-cyan-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Code className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-white font-semibold">Python Backend</h3>
-                <p className="text-slate-400 text-sm">Data processing & algorithms</p>
+                <h3 className="text-white font-semibold">Python Data Pipeline</h3>
+                <p className="text-slate-400 text-sm">Flight offer collection & analysis</p>
               </div>
               <div>
                 <div className="bg-gradient-to-br from-cyan-500 to-blue-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -119,15 +119,15 @@ const About = () => {
                 <div className="bg-gradient-to-br from-purple-500 to-pink-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Plane className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-white font-semibold">React Frontend</h3>
-                <p className="text-slate-400 text-sm">Modern user interface</p>
+                <h3 className="text-white font-semibold">React + TypeScript</h3>
+                <p className="text-slate-400 text-sm">Valuation engine & interface</p>
               </div>
               <div>
                 <div className="bg-gradient-to-br from-orange-500 to-red-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Users className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-white font-semibold">REST APIs</h3>
-                <p className="text-slate-400 text-sm">Real-time data integration</p>
+                <h3 className="text-white font-semibold">Amadeus API</h3>
+                <p className="text-slate-400 text-sm">Flight offer search data</p>
               </div>
             </div>
           </CardContent>

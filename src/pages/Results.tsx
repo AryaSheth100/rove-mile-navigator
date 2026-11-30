@@ -1,119 +1,54 @@
-
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Plane, Star, DollarSign, Clock, ArrowRight } from "lucide-react";
+import { ArrowLeft, Plane, DollarSign, Clock, ArrowRight, AlertTriangle, Gift, CreditCard } from "lucide-react";
+import {
+  AIRPORTS,
+  ASSUMPTIONS,
+  findRedemptions,
+  formatDuration,
+  googleFlightsUrl,
+  rankRedemptions,
+  type SortKey,
+} from "@/lib/redemption";
 
-// Mock data generator for redemption options
-const generateMockResults = (origin: string, destination: string, miles: string) => {
-  const baseValue = Math.random() * 0.02 + 0.01; // Random value between 1-3 cents per mile
-  
-  return [
-    {
-      id: 1,
-      type: "Direct Flight",
-      route: `${origin} → ${destination}`,
-      milesRequired: parseInt(miles) * 0.8,
-      cashPrice: 650,
-      valuePerMile: baseValue * 1.2,
-      fees: 25,
-      airline: "Delta",
-      duration: "5h 30m",
-      savings: 520,
-      rating: 5
-    },
-    {
-      id: 2,
-      type: "Synthetic Route",
-      route: `${origin} → DXB → ${destination}`,
-      milesRequired: parseInt(miles) * 0.6,
-      cashPrice: 750,
-      valuePerMile: baseValue * 1.5,
-      fees: 45,
-      airline: "Emirates",
-      duration: "12h 15m",
-      savings: 705,
-      rating: 4
-    },
-    {
-      id: 3,
-      type: "Direct Flight",
-      route: `${origin} → ${destination}`,
-      milesRequired: parseInt(miles) * 0.9,
-      cashPrice: 580,
-      valuePerMile: baseValue * 0.9,
-      fees: 35,
-      airline: "United",
-      duration: "5h 45m",
-      savings: 545,
-      rating: 4
-    },
-    {
-      id: 4,
-      type: "Synthetic Route",
-      route: `${origin} → CDG → ${destination}`,
-      milesRequired: parseInt(miles) * 0.7,
-      cashPrice: 680,
-      valuePerMile: baseValue * 1.3,
-      fees: 55,
-      airline: "Air France",
-      duration: "10h 20m",
-      savings: 625,
-      rating: 4
-    }
-  ].sort((a, b) => b.valuePerMile - a.valuePerMile);
-};
+const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: n % 1 ? 2 : 0 });
 
 const Results = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [results, setResults] = useState<any[]>([]);
-  const [filter, setFilter] = useState("value");
+  const [sortKey, setSortKey] = useState<SortKey>("value");
 
-  const origin = searchParams.get("origin");
-  const destination = searchParams.get("destination");
-  const departDate = searchParams.get("departDate");
-  const miles = searchParams.get("miles");
+  const origin = searchParams.get("origin") ?? "";
+  const destination = searchParams.get("destination") ?? "";
+  const departDate = searchParams.get("departDate") ?? "";
+  const returnDate = searchParams.get("returnDate") || undefined;
+  const miles = Number(searchParams.get("miles"));
 
-  useEffect(() => {
-    if (origin && destination && miles) {
-      const mockResults = generateMockResults(origin, destination, miles);
-      setResults(mockResults);
+  const { result, error } = useMemo(() => {
+    try {
+      if (!departDate) throw new Error("Missing departure date");
+      return { result: findRedemptions({ origin, destination, departDate, returnDate, miles }), error: null };
+    } catch (e) {
+      return { result: null, error: (e as Error).message };
     }
-  }, [origin, destination, miles]);
+  }, [origin, destination, departDate, returnDate, miles]);
 
-  const filteredResults = results.sort((a, b) => {
-    if (filter === "value") return b.valuePerMile - a.valuePerMile;
-    if (filter === "fees") return a.fees - b.fees;
-    if (filter === "savings") return b.savings - a.savings;
-    return 0;
-  });
-
-  const getRatingStars = (rating: number) => {
-    return Array(5).fill(0).map((_, i) => (
-      <Star key={i} className={`w-4 h-4 ${i < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-    ));
-  };
+  const ranked = useMemo(() => (result ? rankRedemptions(result.options, sortKey) : []), [result, sortKey]);
+  const best = result ? rankRedemptions(result.options, "value").find((o) => o.affordable) : undefined;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
-      {/* Navigation */}
       <nav className="bg-white/10 backdrop-blur-lg border-b border-white/20 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Button 
-                onClick={() => navigate("/")}
-                variant="ghost" 
-                className="text-white hover:text-cyan-400 hover:bg-white/10"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Search
-              </Button>
-            </div>
+            <Button onClick={() => navigate("/")} variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/10">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Search
+            </Button>
             <div className="flex items-center space-x-2">
               <Plane className="h-8 w-8 text-cyan-400" />
               <span className="text-xl font-bold text-white">Rove Rewards</span>
@@ -123,138 +58,156 @@ const Results = () => {
       </nav>
 
       <div className="container mx-auto px-4 py-8">
-        {/* Search Summary */}
-        <div className="bg-white/10 backdrop-blur-lg rounded-lg p-6 mb-8 border border-white/20">
-          <h1 className="text-2xl font-bold text-white mb-4">
-            Redemption Options: {origin} → {destination}
-          </h1>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
-            <div>
-              <span className="text-slate-400">Departure:</span>
-              <p className="text-white font-medium">{departDate}</p>
-            </div>
-            <div>
-              <span className="text-slate-400">Miles Available:</span>
-              <p className="text-white font-medium">{miles?.toLocaleString()}</p>
-            </div>
-            <div>
-              <span className="text-slate-400">Options Found:</span>
-              <p className="text-white font-medium">{results.length} redemptions</p>
-            </div>
-            <div>
-              <span className="text-slate-400">Best Value:</span>
-              <p className="text-white font-medium">
-                {results[0]?.valuePerMile ? `${(results[0].valuePerMile * 100).toFixed(2)}¢/mile` : 'Loading...'}
-              </p>
-            </div>
+        {error || !result ? (
+          <div className="bg-white/10 rounded-lg p-8 border border-white/20 text-center">
+            <AlertTriangle className="w-10 h-10 text-orange-400 mx-auto mb-3" />
+            <p className="text-white text-lg mb-4">{error ?? "Invalid search"}</p>
+            <Button onClick={() => navigate("/")}>New search</Button>
           </div>
-        </div>
-
-        {/* Filter Tabs */}
-        <Tabs value={filter} onValueChange={setFilter} className="mb-8">
-          <TabsList className="bg-white/10 backdrop-blur-lg border border-white/20">
-            <TabsTrigger value="value" className="data-[state=active]:bg-cyan-500">
-              Maximize Value
-            </TabsTrigger>
-            <TabsTrigger value="fees" className="data-[state=active]:bg-cyan-500">
-              Minimize Fees
-            </TabsTrigger>
-            <TabsTrigger value="savings" className="data-[state=active]:bg-cyan-500">
-              Maximum Savings
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value={filter} className="mt-6">
-            <div className="grid gap-6">
-              {filteredResults.map((result, index) => (
-                <Card key={result.id} className="bg-white/10 backdrop-blur-lg border-white/20 hover:bg-white/15 transition-all duration-300">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <Badge variant={index === 0 ? "default" : "secondary"} className={index === 0 ? "bg-gradient-to-r from-cyan-500 to-blue-500" : ""}>
-                          {index === 0 ? "Best Value" : `#${index + 1}`}
-                        </Badge>
-                        <CardTitle className="text-white text-lg">
-                          {result.type} - {result.airline}
-                        </CardTitle>
-                        <div className="flex space-x-1">
-                          {getRatingStars(result.rating)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-bold text-cyan-400">
-                          {(result.valuePerMile * 100).toFixed(2)}¢
-                        </p>
-                        <p className="text-sm text-slate-400">per mile</p>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                      <div className="flex items-center space-x-2">
-                        <Plane className="w-5 h-5 text-cyan-400" />
-                        <div>
-                          <p className="text-white font-medium">{result.route}</p>
-                          <p className="text-sm text-slate-400">{result.duration}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="text-center">
-                        <p className="text-xl font-bold text-white">
-                          {result.milesRequired.toLocaleString()}
-                        </p>
-                        <p className="text-sm text-slate-400">miles required</p>
-                      </div>
-                      
-                      <div className="text-center">
-                        <div className="flex items-center justify-center space-x-2">
-                          <DollarSign className="w-4 h-4 text-green-400" />
-                          <span className="text-xl font-bold text-green-400">
-                            ${result.savings}
-                          </span>
-                        </div>
-                        <p className="text-sm text-slate-400">saved vs cash (${result.cashPrice})</p>
-                      </div>
-                      
-                      <div className="text-center">
-                        <p className="text-lg font-medium text-orange-400">
-                          +${result.fees}
-                        </p>
-                        <p className="text-sm text-slate-400">fees</p>
-                      </div>
-                    </div>
-                    
-                    <div className="mt-4 pt-4 border-t border-white/20">
-                      <Button className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600">
-                        Book This Option
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+        ) : (
+          <>
+            {/* Search summary */}
+            <div className="bg-white/10 backdrop-blur-lg rounded-lg p-6 mb-8 border border-white/20">
+              <h1 className="text-2xl font-bold text-white mb-1">
+                {AIRPORTS[origin].city} ({origin}) → {AIRPORTS[destination].city} ({destination})
+              </h1>
+              <p className="text-slate-400 text-sm mb-4">
+                {result.directDistance.toLocaleString()} miles nonstop · {result.roundTrip ? "round trip" : "one way"} ·
+                departs in {result.daysOut} day{result.daysOut === 1 ? "" : "s"}
+              </p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="text-slate-400">Departure</span>
+                  <p className="text-white font-medium">{departDate}{returnDate ? ` – ${returnDate}` : ""}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Miles available</span>
+                  <p className="text-white font-medium">{miles.toLocaleString()}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Options you can afford</span>
+                  <p className="text-white font-medium">
+                    {result.options.filter((o) => o.affordable).length} of {result.options.length}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Best value you can book</span>
+                  <p className="text-white font-medium">
+                    {best ? `${best.centsPerMile.toFixed(2)}¢/mile (${best.cabin}, ${best.type.toLowerCase()})` : "Not enough miles"}
+                  </p>
+                </div>
+              </div>
             </div>
-          </TabsContent>
-        </Tabs>
 
-        {/* Additional Info */}
-        <div className="bg-white/10 backdrop-blur-lg rounded-lg p-6 border border-white/20">
-          <h3 className="text-lg font-semibold text-white mb-4">Understanding Your Results</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-            <div>
-              <h4 className="font-medium text-cyan-400 mb-2">Direct Flights</h4>
-              <p className="text-slate-300">
-                Non-stop routes that get you there fastest. Usually require more miles but offer convenience and time savings.
+            <Tabs value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)} className="mb-8">
+              <TabsList className="bg-white/10 backdrop-blur-lg border border-white/20 flex-wrap h-auto">
+                <TabsTrigger value="value" className="data-[state=active]:bg-cyan-500">Maximize value</TabsTrigger>
+                <TabsTrigger value="miles" className="data-[state=active]:bg-cyan-500">Fewest miles</TabsTrigger>
+                <TabsTrigger value="fees" className="data-[state=active]:bg-cyan-500">Lowest fees</TabsTrigger>
+                <TabsTrigger value="savings" className="data-[state=active]:bg-cyan-500">Most cash saved</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value={sortKey} className="mt-6">
+                <div className="grid gap-6">
+                  {ranked.map((r, index) => (
+                    <Card key={r.id} className={`bg-white/10 backdrop-blur-lg border-white/20 transition-all ${r.affordable ? "hover:bg-white/15" : "opacity-60"}`}>
+                      <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            {r.affordable && index === 0 && (
+                              <Badge className="bg-gradient-to-r from-cyan-500 to-blue-500">Top pick</Badge>
+                            )}
+                            {!r.affordable && (
+                              <Badge variant="secondary">Need {r.shortfall.toLocaleString()} more miles</Badge>
+                            )}
+                            <CardTitle className="text-white text-lg">
+                              {r.type} · {r.cabin === "business" ? "Business" : "Economy"}
+                            </CardTitle>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-2xl font-bold text-cyan-400">{r.centsPerMile.toFixed(2)}¢</p>
+                            <p className="text-sm text-slate-400">per mile</p>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                          <div className="flex items-center space-x-2">
+                            <Plane className="w-5 h-5 text-cyan-400 shrink-0" />
+                            <div>
+                              <p className="text-white font-medium">{r.route}</p>
+                              <p className="text-sm text-slate-400 flex items-center">
+                                <Clock className="w-3 h-3 mr-1" />~{formatDuration(r.durationHours)} · {r.distance.toLocaleString()} mi
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-xl font-bold text-white">{r.milesRequired.toLocaleString()}</p>
+                            <p className="text-sm text-slate-400">miles required</p>
+                          </div>
+                          <div className="text-center">
+                            <div className="flex items-center justify-center space-x-1">
+                              <DollarSign className="w-4 h-4 text-green-400" />
+                              <span className="text-xl font-bold text-green-400">{usd(r.savings)}</span>
+                            </div>
+                            <p className="text-sm text-slate-400">saved vs. ~{usd(r.cashPrice)} cash fare</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-lg font-medium text-orange-400">+{usd(r.fees)}</p>
+                            <p className="text-sm text-slate-400">taxes & fees</p>
+                          </div>
+                        </div>
+                        <div className="mt-4 pt-4 border-t border-white/20">
+                          <Button asChild className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600">
+                            <a href={googleFlightsUrl({ origin, destination, departDate, returnDate }, r.cabin)} target="_blank" rel="noreferrer">
+                              Check live fares
+                              <ArrowRight className="w-4 h-4 ml-2" />
+                            </a>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            {/* Non-flight comparison */}
+            <div className="grid md:grid-cols-2 gap-4 mb-8">
+              <div className="bg-white/10 rounded-lg p-5 border border-white/20 flex items-center gap-4">
+                <Gift className="w-8 h-8 text-purple-300" />
+                <div>
+                  <p className="text-white font-medium">Gift cards: {usd(result.alternatives.giftCards)}</p>
+                  <p className="text-slate-400 text-sm">{ASSUMPTIONS.alternatives.giftCards}¢ per mile for all {miles.toLocaleString()} miles</p>
+                </div>
+              </div>
+              <div className="bg-white/10 rounded-lg p-5 border border-white/20 flex items-center gap-4">
+                <CreditCard className="w-8 h-8 text-purple-300" />
+                <div>
+                  <p className="text-white font-medium">Statement credit: {usd(result.alternatives.statementCredit)}</p>
+                  <p className="text-slate-400 text-sm">{ASSUMPTIONS.alternatives.statementCredit}¢ per mile. Any flight above that is a better deal.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-lg rounded-lg p-6 border border-white/20 text-sm text-slate-300 space-y-3">
+              <h3 className="text-lg font-semibold text-white">How these numbers are calculated</h3>
+              <p>
+                <span className="text-cyan-400 font-medium">Value per mile</span> = (cash fare − award taxes and fees) ÷ miles required.
+                Above about 1.5¢ is a strong redemption; below the {ASSUMPTIONS.alternatives.giftCards}¢ gift-card rate, you are better off
+                not flying on points.
+              </p>
+              <p>
+                <span className="text-cyan-400 font-medium">Miles required</span> come from a distance-based award chart: each flight
+                segment is priced by its great-circle length, so connections add a second segment charge.
+              </p>
+              <p>
+                <span className="text-cyan-400 font-medium">Cash fares are estimates</span> from a distance-based fare model, adjusted for how
+                far ahead you book. Use "Check live fares" to confirm real prices and award availability before transferring miles.
               </p>
             </div>
-            <div>
-              <h4 className="font-medium text-cyan-400 mb-2">Synthetic Routes</h4>
-              <p className="text-slate-300">
-                Strategic layover combinations that can offer better value-per-mile ratios. Takes longer but maximizes your rewards.
-              </p>
-            </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );
