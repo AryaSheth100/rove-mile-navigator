@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Send, MessageSquare, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const Feedback = () => {
   const navigate = useNavigate();
@@ -24,15 +25,39 @@ const Feedback = () => {
     recommend: false
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Feedback submitted:", formData);
-    
+    if (!formData.feedback.trim()) {
+      toast({ title: "Please write some feedback first", variant: "destructive" });
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await supabase.from("feedback").insert({
+      name: formData.name.trim() || null,
+      email: formData.email.trim() || null,
+      rating: formData.rating ? Number(formData.rating) : null,
+      usage_type: formData.usageType || null,
+      feedback: formData.feedback.trim(),
+      improvements: formData.improvements,
+      recommend: formData.recommend,
+    });
+    setSubmitting(false);
+
+    if (error) {
+      toast({
+        title: "Couldn't send your feedback",
+        description: "Please try again in a moment.",
+        variant: "destructive",
+      });
+      return;
+    }
     toast({
       title: "Thank you for your feedback!",
       description: "Your input helps us improve the Rove Rewards experience.",
     });
-    
+
     // Reset form
     setFormData({
       name: "",
@@ -234,10 +259,11 @@ const Feedback = () => {
               {/* Submit Button */}
               <Button 
                 type="submit"
+                disabled={submitting}
                 className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold py-3 text-lg"
               >
                 <Send className="w-5 h-5 mr-2" />
-                Submit Feedback
+                {submitting ? "Sending…" : "Submit Feedback"}
               </Button>
             </form>
           </CardContent>

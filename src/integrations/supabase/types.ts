@@ -53,6 +53,42 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback: {
+        Row: {
+          created_at: string
+          email: string | null
+          feedback: string
+          id: string
+          improvements: string[]
+          name: string | null
+          rating: number | null
+          recommend: boolean
+          usage_type: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          feedback: string
+          id?: string
+          improvements?: string[]
+          name?: string | null
+          rating?: number | null
+          recommend?: boolean
+          usage_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          feedback?: string
+          id?: string
+          improvements?: string[]
+          name?: string | null
+          rating?: number | null
+          recommend?: boolean
+          usage_type?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

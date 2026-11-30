@@ -1,73 +1,62 @@
-# Welcome to your Lovable project
+# Rove Mile Navigator
 
-## Project info
+A web app that tells you the best way to spend your airline miles on a trip. Pick a route, a date and your miles balance, and it compares nonstop and one-stop routings in economy and business, works out the **cents-per-mile value** of each, and flags which ones you can actually afford.
 
-**URL**: https://lovable.dev/projects/6ce598ab-7465-460b-8f55-58f38e150ebe
+Built during the Rove internship program as the front end of the [Rewards Redemption Optimizer](https://github.com/AryaSheth100/rewards-redemption-optimizer) project.
 
-## How can I edit this code?
+## Features
 
-There are several ways of editing your application.
+- Search 11 major airports (US, Europe, Middle East, Asia)
+- Nonstop + **synthetic one-stop routings** through 13 hubs, filtered to sensible detours
+- Economy and business pricing, one way or round trip
+- **Cents-per-mile** for every option, with affordable options ranked first and the exact shortfall shown for the rest
+- Comparison against non-flight redemptions (gift cards, statement credit)
+- "Check live fares" opens a real Google Flights search for the trip
+- Feedback form saved to Supabase
+- 12 unit tests for the valuation engine
 
-**Use Lovable**
+## Run it
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/6ce598ab-7465-460b-8f55-58f38e150ebe) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+npm install
+npm run dev      # http://localhost:8080
+npm test         # valuation engine tests
+npm run build
 ```
 
-**Edit a file directly in GitHub**
+To store feedback, apply `supabase/migrations/20261130000000_create_feedback.sql` to the Supabase project (SQL editor or `supabase db push`). It creates an insert-only `feedback` table: the public key can submit but can't read submissions.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## How it works
 
-**Use GitHub Codespaces**
+All the logic lives in [`src/lib/redemption.ts`](src/lib/redemption.ts). The UI just renders its output.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+1. **Distances.** Every airport has real coordinates. The haversine formula gives the great-circle distance between them (BOS–SFO ≈ 2,700 mi, JFK–LHR ≈ 3,450 mi). Tests check these against published distances to within 1%.
+2. **Candidate routings.** Besides the nonstop, the engine tries a connection through each hub and keeps it only if the total distance is at most 15% longer than flying direct. JFK → London can connect in Amsterdam or Paris, for example, but not in Dallas.
+3. **Miles required.** Each flown segment is priced on a distance-based award chart (for example, 2,001–3,000 mi costs 17,500 economy / 35,000 business). A connection pays for two segments, which is why one-stop awards usually cost more miles even when the cash fare is lower.
+4. **Cash fare.** A distance-based model (base fare + rate per mile, by market and cabin), discounted slightly for connections and scaled by how far ahead you're booking (last-minute = +45%).
+5. **Taxes and fees** on award tickets: about $5.60 per US domestic segment, more for international.
+6. **Value.** `cents per mile = (cash fare − award fees) ÷ miles required × 100`. Anything under the ~0.7¢ you'd get from gift cards means you shouldn't spend miles on that flight.
 
-## What technologies are used for this project?
+Every model constant is in one `ASSUMPTIONS` object so it can be tuned or swapped for live data.
 
-This project is built with:
+### What changed from the first version
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+The original results page generated **random** numbers on every load. "Miles required" was a percentage of whatever balance you typed, and the airline names and prices were hard-coded. It's now a deterministic engine with tests. Other fixes:
 
-## How can I deploy this project?
+- Dates no longer shift by a day in US time zones (`toISOString()` converted local midnight to UTC)
+- Can't search the same origin and destination, a past date, or a return before departure
+- The feedback form actually saves submissions instead of only logging them to the console
+- Sorting no longer mutates React state during render
+- "Book" button replaced with a working live-fare search link
 
-Simply open [Lovable](https://lovable.dev/projects/6ce598ab-7465-460b-8f55-58f38e150ebe) and click on Share -> Publish.
+### Limitations
 
-## Can I connect a custom domain to my Lovable project?
+Cash fares are **estimates**, not live prices, and award availability isn't checked. The companion Python project collects real fares from the Amadeus Flight Offers API. Feeding those into `estimateCashFare` is the natural next step.
 
-Yes, you can!
+## Tech
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, Supabase, Vitest.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+## Team
+
+Arya Sheth (project lead), Ali Salman, Ciana Tzou, Kaushal Reddy Duddugunta, Norrissa Cole, Prahas Duggireddy, Shailesh.

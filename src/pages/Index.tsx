@@ -9,17 +9,9 @@ import { CalendarIcon, Plane, MapPin, Calculator } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { AIRPORTS, SEARCHABLE } from "@/lib/redemption";
 
-const popularRoutes = [
-  { code: "BOS", city: "Boston", country: "USA" },
-  { code: "SFO", city: "San Francisco", country: "USA" },
-  { code: "JFK", city: "New York", country: "USA" },
-  { code: "LHR", city: "London", country: "UK" },
-  { code: "LAX", city: "Los Angeles", country: "USA" },
-  { code: "HND", city: "Tokyo", country: "Japan" },
-  { code: "CDG", city: "Paris", country: "France" },
-  { code: "DXB", city: "Dubai", country: "UAE" },
-];
+const popularRoutes = SEARCHABLE.map((code) => AIRPORTS[code]);
 
 const Index = () => {
   const [origin, setOrigin] = useState("");
@@ -29,14 +21,23 @@ const Index = () => {
   const [miles, setMiles] = useState("");
   const navigate = useNavigate();
 
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const milesNumber = Number(miles);
+  const sameAirport = origin !== "" && origin === destination;
+  const badReturn = Boolean(departDate && returnDate && returnDate < departDate);
+  const canSearch = Boolean(origin && destination && departDate && miles) && !sameAirport && !badReturn &&
+    Number.isFinite(milesNumber) && milesNumber >= 0;
+
   const handleSearch = () => {
-    if (origin && destination && departDate && miles) {
+    if (canSearch && departDate) {
+      // format() uses the local date; toISOString() would shift it a day in some time zones
       const searchParams = new URLSearchParams({
         origin,
         destination,
-        departDate: departDate.toISOString().split('T')[0],
-        returnDate: returnDate ? returnDate.toISOString().split('T')[0] : '',
-        miles
+        departDate: format(departDate, "yyyy-MM-dd"),
+        returnDate: returnDate ? format(returnDate, "yyyy-MM-dd") : "",
+        miles: String(Math.floor(milesNumber)),
       });
       navigate(`/results?${searchParams.toString()}`);
     }
@@ -127,6 +128,8 @@ const Index = () => {
                 </label>
                 <Input
                   type="number"
+                  min={0}
+                  step={1000}
                   placeholder="e.g. 50000"
                   value={miles}
                   onChange={(e) => setMiles(e.target.value)}
@@ -158,6 +161,7 @@ const Index = () => {
                       mode="single"
                       selected={departDate}
                       onSelect={setDepartDate}
+                      disabled={(date) => date < today}
                       initialFocus
                       className="pointer-events-auto"
                     />
@@ -189,6 +193,7 @@ const Index = () => {
                       mode="single"
                       selected={returnDate}
                       onSelect={setReturnDate}
+                      disabled={(date) => date < (departDate ?? today)}
                       initialFocus
                       className="pointer-events-auto"
                     />
@@ -200,10 +205,12 @@ const Index = () => {
             <Button 
               onClick={handleSearch}
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold py-3 text-lg"
-              disabled={!origin || !destination || !departDate || !miles}
+              disabled={!canSearch}
             >
               Find Best Redemptions
             </Button>
+            {sameAirport && <p className="mt-3 text-sm text-orange-300">Origin and destination must be different.</p>}
+            {badReturn && <p className="mt-3 text-sm text-orange-300">Return date must be after departure.</p>}
           </div>
         </div>
 
@@ -228,7 +235,7 @@ const Index = () => {
               <MapPin className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-xl font-semibold text-white mb-2">Multiple Options</h3>
-            <p className="text-slate-300">Compare flights, hotels, and gift card redemptions side by side</p>
+            <p className="text-slate-300">Compare economy, business and non-flight redemptions side by side</p>
           </div>
         </div>
       </div>
