@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CalendarIcon, Plane, MapPin, Calculator } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AIRPORTS, SEARCHABLE } from "@/lib/redemption";
 
 const popularRoutes = SEARCHABLE.map((code) => AIRPORTS[code]);
@@ -54,9 +54,9 @@ const Index = () => {
               <span className="text-xl font-bold text-white">Rove Rewards</span>
             </div>
             <div className="hidden md:flex space-x-6">
-              <a href="/" className="text-white hover:text-cyan-400 transition-colors">Home</a>
-              <a href="/about" className="text-white hover:text-cyan-400 transition-colors">About</a>
-              <a href="/feedback" className="text-white hover:text-cyan-400 transition-colors">Feedback</a>
+              <Link to="/" className="text-white hover:text-cyan-400 transition-colors">Home</Link>
+              <Link to="/about" className="text-white hover:text-cyan-400 transition-colors">About</Link>
+              <Link to="/feedback" className="text-white hover:text-cyan-400 transition-colors">Feedback</Link>
             </div>
           </div>
         </div>
